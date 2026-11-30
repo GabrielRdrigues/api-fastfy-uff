@@ -1,8 +1,8 @@
 import { Pool } from 'pg';
-import { env } from '@main/config/env';
+import { env } from '@infrastructure/config/env';
 
 export const postgresPool = new Pool({
-  ...(env.databaseUrl ? { connectionString: env.databaseUrl } : env.postgres),
+  connectionString: env.DATABASE_URL,
   connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 30000,
 });

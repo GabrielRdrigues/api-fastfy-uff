@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { ensureRole } from '@infrastructure/http/middlewares/ensure-role';
+import { ensureAuthenticated } from '@main/factories/makeSecurityProviders.factory';
 import { makePokemonController } from '@main/factories/makePokemonController.factory';
 import { validateRequest } from '@infrastructure/http/middlewares/validateRequest';
 import {
@@ -14,11 +16,8 @@ import {
 const pokemonRouter = Router();
 const pokemonController = makePokemonController();
 
-pokemonRouter.get(
-  '/',
-  validateRequest({ query: listPokemonsQuerySchema }),
-  (req, res) => {
-    /*
+pokemonRouter.get('/', validateRequest({ query: listPokemonsQuerySchema }), (req, res) => {
+  /*
     #swagger.tags = ['Pokémon']
     #swagger.summary = 'Lista Pokémon cadastrados'
     #swagger.description = 'Lista paginada com filtros opcionais por tipo e intervalo de nível.'
@@ -55,15 +54,11 @@ pokemonRouter.get(
       }
     }
   */
-    return pokemonController.list(req, res);
-  },
-);
+  return pokemonController.list(req, res);
+});
 
-pokemonRouter.get(
-  '/search',
-  validateRequest({ query: searchPokemonsQuerySchema }),
-  (req, res) => {
-    /*
+pokemonRouter.get('/search', validateRequest({ query: searchPokemonsQuerySchema }), (req, res) => {
+  /*
     #swagger.tags = ['Pokémon']
     #swagger.summary = 'Busca Pokémons por parte do nome'
     #swagger.description = 'Busca no PostgreSQL com ILIKE, ignorando maiúsculas e minúsculas.'
@@ -78,9 +73,8 @@ pokemonRouter.get(
     }
     #swagger.responses[400] = { description: 'Informe um nome válido para a busca.' }
   */
-    return pokemonController.search(req, res);
-  },
-);
+  return pokemonController.search(req, res);
+});
 
 pokemonRouter.get('/count', (req, res) => {
   /*
@@ -94,11 +88,8 @@ pokemonRouter.get('/count', (req, res) => {
   return pokemonController.count(req, res);
 });
 
-pokemonRouter.get(
-  '/:id',
-  validateRequest({ params: pokemonIdParamsSchema }),
-  (req, res) => {
-    /*
+pokemonRouter.get('/:id', validateRequest({ params: pokemonIdParamsSchema }), (req, res) => {
+  /*
     #swagger.tags = ['Pokémon']
     #swagger.summary = 'Busca um Pokémon pelo ID'
     #swagger.description = 'Endpoint para consultar um Pokémon específico pelo seu ID.'
@@ -126,17 +117,21 @@ pokemonRouter.get(
       }
     }
   */
-    return pokemonController.getById(req, res);
-  },
-);
+  return pokemonController.getById(req, res);
+});
 
 pokemonRouter.post(
   '/',
+  ensureAuthenticated,
+  ensureRole(['ADMIN']),
   validateRequest({ body: createPokemonSchema }),
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Cadastra um novo Pokémon'
+    #swagger.summary = 'Cadastra um novo Pokémon (ADMIN)'
+    #swagger.security = [{ "bearerAuth": [] }]
+    #swagger.responses[401] = { description: 'Não autenticado.' }
+    #swagger.responses[403] = { description: 'Apenas ADMIN.' }
     #swagger.description = 'Cadastra pelo nome e enriquece os dados por meio do gateway da PokéAPI.'
     #swagger.requestBody = {
       required: true,
@@ -177,11 +172,16 @@ pokemonRouter.post(
 
 pokemonRouter.put(
   '/:id',
+  ensureAuthenticated,
+  ensureRole(['ADMIN']),
   validateRequest({ params: pokemonIdParamsSchema, body: updatePokemonSchema }),
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Atualiza um Pokémon'
+    #swagger.summary = 'Atualiza um Pokémon (ADMIN)'
+    #swagger.security = [{ "bearerAuth": [] }]
+    #swagger.responses[401] = { description: 'Não autenticado.' }
+    #swagger.responses[403] = { description: 'Apenas ADMIN.' }
     #swagger.description = 'Endpoint para atualizar os dados de um Pokémon cadastrado.'
     #swagger.parameters['id'] = {
       in: 'path',
@@ -228,11 +228,15 @@ pokemonRouter.put(
 
 pokemonRouter.post(
   '/:id/train',
+  ensureAuthenticated,
   validateRequest({ params: pokemonIdParamsSchema, body: trainPokemonSchema }),
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos'
+    #swagger.summary = 'Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos (dono ou ADMIN)'
+    #swagger.security = [{ "bearerAuth": [] }]
+    #swagger.responses[401] = { description: 'Não autenticado.' }
+    #swagger.responses[403] = { description: 'Apenas o dono do Pokémon ou um ADMIN.' }
     #swagger.description = 'Sem corpo ou com objeto vazio. O treino concede floor(baseExperience / 4), com mínimo de 1 XP. Custo para subir: 100 vezes o nível atual. Alteração manual de nível continua disponível para testes e preserva XP e descanso.'
     #swagger.parameters['id'] = { in: 'path', required: true, schema: { type: 'string' } }
     #swagger.responses[200] = { description: 'Treino concluído.', content: { 'application/json': { schema: { $ref: '#/components/schemas/TrainingResult' } } } }
@@ -246,6 +250,8 @@ pokemonRouter.post(
 
 pokemonRouter.patch(
   '/:id/level',
+  ensureAuthenticated,
+  ensureRole(['ADMIN']),
   validateRequest({
     params: pokemonIdParamsSchema,
     body: updatePokemonLevelSchema,
@@ -253,7 +259,10 @@ pokemonRouter.patch(
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Define o nível manualmente (testes)'
+    #swagger.summary = 'Define o nível manualmente (testes) (ADMIN)'
+    #swagger.security = [{ "bearerAuth": [] }]
+    #swagger.responses[401] = { description: 'Não autenticado.' }
+    #swagger.responses[403] = { description: 'Apenas ADMIN.' }
     #swagger.parameters['id'] = { in: 'path', required: true, schema: { type: 'string', example: '25' } }
     #swagger.requestBody = {
       required: true,
@@ -279,11 +288,16 @@ pokemonRouter.patch(
 
 pokemonRouter.delete(
   '/:id',
+  ensureAuthenticated,
+  ensureRole(['ADMIN']),
   validateRequest({ params: pokemonIdParamsSchema }),
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Remove um Pokémon'
+    #swagger.summary = 'Remove um Pokémon (ADMIN)'
+    #swagger.security = [{ "bearerAuth": [] }]
+    #swagger.responses[401] = { description: 'Não autenticado.' }
+    #swagger.responses[403] = { description: 'Apenas ADMIN.' }
     #swagger.description = 'Endpoint para remover um Pokémon do catálogo.'
     #swagger.parameters['id'] = {
       in: 'path',

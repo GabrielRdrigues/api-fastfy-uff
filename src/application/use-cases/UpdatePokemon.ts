@@ -19,9 +19,7 @@ export class UpdatePokemon {
         data.trainerId !== currentPokemon.trainerId &&
         (await this.pokemonRepository.countByTrainerId(data.trainerId)) >= 6
       ) {
-        throw new ConflictError(
-          'O treinador já possui o limite máximo de 6 Pokémons em seu time.',
-        );
+        throw new ConflictError('O treinador já possui o limite máximo de 6 Pokémons em seu time.');
       }
     }
 

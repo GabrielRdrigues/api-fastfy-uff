@@ -1,7 +1,4 @@
-import {
-  ExternalPokemonDetails,
-  IPokeApiGateway,
-} from '@domain/gateways/IPokeApiGateway';
+import { ExternalPokemonDetails, IPokeApiGateway } from '@domain/gateways/IPokeApiGateway';
 
 const pokemons: ExternalPokemonDetails[] = [
   {

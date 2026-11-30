@@ -25,8 +25,6 @@ export const setupSwagger = (app: Express): void => {
       }),
     );
   } else {
-    console.warn(
-      'Arquivo swagger-output.json não encontrado. Execute "npm run swagger".',
-    );
+    console.warn('Arquivo swagger-output.json não encontrado. Execute "npm run swagger".');
   }
 };

@@ -1,8 +1,5 @@
 import { NotFoundError } from '@domain/errors/NotFoundError';
-import {
-  ExternalPokemonDetails,
-  IPokeApiGateway,
-} from '@domain/gateways/IPokeApiGateway';
+import { ExternalPokemonDetails, IPokeApiGateway } from '@domain/gateways/IPokeApiGateway';
 
 export interface PokedexPokemon {
   id: number;

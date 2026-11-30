@@ -1,0 +1,43 @@
+name: pokemanager-prod
+
+# Simula produção na máquina: imagem compilada, NODE_ENV=production e banco próprio.
+# Uso: docker compose -f docker-compose.prod.yml up --build -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pokemanager-db-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-poke_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-poke_secret_prod}
+      POSTGRES_DB: ${POSTGRES_DB:-pokemanager_prod}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pokemanager-api-prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '3333:3333'
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DATABASE_URL: postgresql://${POSTGRES_USER:-poke_admin}:${POSTGRES_PASSWORD:-poke_secret_prod}@postgres:5432/${POSTGRES_DB:-pokemanager_prod}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET (mínimo 32 caracteres) no .env}
+      JWT_EXPIRES_IN: 15m
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+
+volumes:
+  pgdata_prod:

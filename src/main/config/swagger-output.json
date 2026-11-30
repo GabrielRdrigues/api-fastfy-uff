@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "PokéManager API",
-    "description": "Para testar: 1) crie um treinador e copie data.id; 2) use esse UUID nas rotas de captura e equipe; 3) copie o data.id do Pokémon para consultar, editar ou treinar. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu."
+    "description": "Para testar: 1) cadastre-se em POST /auth/register; 2) faça login em POST /auth/login e copie accessToken; 3) clique em Authorize e cole o token; 4) capture em POST /me/team/catch e copie o data.id do Pokémon para treinar ou soltar. Rotas de escrita em /pokemons exigem ADMIN. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu."
   },
   "servers": [
     {
@@ -12,6 +12,14 @@
     }
   ],
   "tags": [
+    {
+      "name": "Autenticação",
+      "description": "Cadastro, login (JWT + refresh token), perfil, renovação e logout."
+    },
+    {
+      "name": "Meu time",
+      "description": "Rotas do treinador autenticado; o ID vem do token JWT."
+    },
     {
       "name": "Pokémon",
       "description": "Cadastro, busca, contagem e nível de Pokémon."
@@ -26,7 +34,173 @@
     }
   ],
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Cole apenas o accessToken retornado por POST /auth/login."
+      }
+    },
     "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "example": {
+          "name": "Ash Ketchum",
+          "email": "ash@example.com",
+          "city": "Pallet Town",
+          "password": "pikachu123"
+        },
+        "required": [
+          "name",
+          "email",
+          "city",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150,
+            "example": "Ash Ketchum"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "example": "ash@example.com"
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "example": "Pallet Town"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Mínimo de 8 caracteres, com ao menos uma letra e um número.",
+            "example": "pikachu123"
+          }
+        }
+      },
+      "LoginDto": {
+        "type": "object",
+        "example": {
+          "email": "ash@example.com",
+          "password": "pikachu123"
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "example": "ash@example.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Mínimo de 8 caracteres, com ao menos uma letra e um número.",
+            "example": "pikachu123"
+          }
+        }
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "example": {
+          "refreshToken": "cole-aqui-o-refreshToken-do-login"
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Token opaco de uso único para POST /auth/refresh-token."
+          }
+        }
+      },
+      "UpdateRoleDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "example": {
+          "role": "GYM_LEADER"
+        },
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "GYM_LEADER",
+              "ADMIN"
+            ],
+            "example": "USER"
+          }
+        }
+      },
+      "AuthTokens": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "tokenType",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT curto. Use no botão Authorize como: Bearer <token>."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Token opaco de uso único para POST /auth/refresh-token."
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "15m"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/Trainer"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "JWT curto. Use no botão Authorize como: Bearer <token>."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Token opaco de uso único para POST /auth/refresh-token."
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "15m"
+          }
+        }
+      },
       "Pokemon": {
         "type": "object",
         "required": [
@@ -439,8 +613,10 @@
           "name",
           "email",
           "city",
+          "role",
           "createdAt"
         ],
+        "description": "Nunca inclui senha ou hash.",
         "properties": {
           "id": {
             "type": "string",
@@ -465,44 +641,19 @@
             "maxLength": 100,
             "example": "Pallet Town"
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "GYM_LEADER",
+              "ADMIN"
+            ],
+            "example": "USER"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
             "example": "2026-10-11T12:00:00.000Z"
-          }
-        }
-      },
-      "CreateTrainerDto": {
-        "type": "object",
-        "additionalProperties": false,
-        "example": {
-          "name": "Ash Ketchum",
-          "email": "ash@example.com",
-          "city": "Pallet Town"
-        },
-        "required": [
-          "name",
-          "email",
-          "city"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 150,
-            "example": "Ash Ketchum"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 255,
-            "example": "ash@example.com"
-          },
-          "city": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 100,
-            "example": "Pallet Town"
           }
         }
       },
@@ -687,7 +838,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Cadastra um novo Pokémon",
+        "summary": "Cadastra um novo Pokémon (ADMIN)",
         "description": "Cadastra pelo nome e enriquece os dados por meio do gateway da PokéAPI.",
         "responses": {
           "201": {
@@ -719,8 +870,38 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Apenas ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Já existe um Pokémon com este ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
             "content": {
               "application/json": {
                 "schema": {
@@ -740,6 +921,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -887,7 +1073,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Atualiza um Pokémon",
+        "summary": "Atualiza um Pokémon (ADMIN)",
         "description": "Endpoint para atualizar os dados de um Pokémon cadastrado.",
         "parameters": [
           {
@@ -932,6 +1118,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Apenas ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Pokémon não encontrado.",
             "content": {
@@ -951,8 +1157,23 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -971,7 +1192,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Remove um Pokémon",
+        "summary": "Remove um Pokémon (ADMIN)",
         "description": "Endpoint para remover um Pokémon do catálogo.",
         "parameters": [
           {
@@ -1000,6 +1221,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Apenas ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Pokémon não encontrado.",
             "content": {
@@ -1009,8 +1250,23 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/pokemons/{id}/train": {
@@ -1018,7 +1274,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos",
+        "summary": "Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos (dono ou ADMIN)",
         "description": "Sem corpo ou com objeto vazio. O treino concede floor(baseExperience / 4), com mínimo de 1 XP. Custo para subir: 100 vezes o nível atual. Alteração manual de nível continua disponível para testes e preserva XP e descanso.",
         "parameters": [
           {
@@ -1054,6 +1310,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Apenas o dono do Pokémon ou um ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Pokémon não encontrado.",
             "content": {
@@ -1073,8 +1349,23 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/pokemons/{id}/level": {
@@ -1082,7 +1373,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Define o nível manualmente (testes)",
+        "summary": "Define o nível manualmente (testes) (ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1111,6 +1402,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Apenas ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Pokémon não encontrado.",
             "content": {
@@ -1120,8 +1431,23 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1167,68 +1493,6 @@
                     "$ref": "#/components/schemas/Trainer"
                   }
                 }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Treinadores"
-        ],
-        "summary": "Cadastra um treinador com e-mail único",
-        "description": "",
-        "responses": {
-          "201": {
-            "description": "Treinador cadastrado.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Trainer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Dados inválidos.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "E-mail já cadastrado.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTrainerDto"
-              },
-              "example": {
-                "name": "Ash Ketchum",
-                "email": "ash@example.com",
-                "city": "Pallet Town"
               }
             }
           }
@@ -1321,6 +1585,16 @@
               }
             }
           },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Treinador não encontrado.",
             "content": {
@@ -1339,7 +1613,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Captura um Pokémon consultando a PokéAPI",
+        "summary": "Captura um Pokémon consultando a PokéAPI (dono ou ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1383,6 +1657,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Treinador diferente do usuário autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Treinador ou Pokémon não encontrado.",
             "content": {
@@ -1403,6 +1697,16 @@
               }
             }
           },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "PokéAPI temporariamente indisponível.",
             "content": {
@@ -1414,6 +1718,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1486,7 +1795,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Atualiza um treinador preservando os campos omitidos",
+        "summary": "Atualiza um treinador preservando os campos omitidos (dono ou ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1529,6 +1838,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para alterar este treinador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Treinador não encontrado.",
             "content": {
@@ -1548,8 +1877,23 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1568,7 +1912,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Remove o treinador e deixa seus Pokémons selvagens",
+        "summary": "Remove o treinador e deixa seus Pokémons selvagens (dono ou ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1596,6 +1940,26 @@
               }
             }
           },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para remover este treinador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Treinador não encontrado para exclusão",
             "content": {
@@ -1603,6 +1967,130 @@
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/trainers/{id}/role": {
+      "patch": {
+        "tags": [
+          "Treinadores"
+        ],
+        "summary": "Altera o papel de acesso (RBAC: apenas GYM_LEADER ou ADMIN)",
+        "description": "GYM_LEADER define USER ou GYM_LEADER; apenas ADMIN concede ou remove ADMIN. Ninguém altera o próprio papel. O treinador alterado precisa fazer login de novo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel atualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Trainer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID ou papel inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Papel sem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Treinador não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              },
+              "example": {
+                "role": "GYM_LEADER"
               }
             }
           }
@@ -1671,6 +2159,559 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Cadastra um treinador com senha criptografada (bcrypt)",
+        "description": "O papel é sempre USER; um campo role enviado no corpo é ignorado.",
+        "responses": {
+          "201": {
+            "description": "Treinador cadastrado (sem senha na resposta).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Trainer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail já cadastrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas em pouco tempo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              },
+              "example": {
+                "name": "Ash Ketchum",
+                "email": "ash@example.com",
+                "city": "Pallet Town",
+                "password": "pikachu123"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Autentica e emite JWT (Bearer) e refresh token",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas de autenticação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              },
+              "example": {
+                "email": "ash@example.com",
+                "password": "pikachu123"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh-token": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Renova a sessão (rotação: o refresh token usado é queimado)",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Novo par de tokens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token inválido, expirado ou já utilizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas de autenticação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              },
+              "example": {
+                "refreshToken": "cole-aqui-o-refreshToken-do-login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Perfil do treinador autenticado",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Treinador logado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trainer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Encerra a sessão: revoga o access token e os refresh tokens",
+        "description": "",
+        "responses": {
+          "204": {
+            "description": "Sessão encerrada."
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team": {
+      "get": {
+        "tags": [
+          "Meu time"
+        ],
+        "summary": "Lista o time do treinador autenticado",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "Time atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pokemon"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/team/catch": {
+      "post": {
+        "tags": [
+          "Meu time"
+        ],
+        "summary": "Captura um Pokémon para o treinador do token JWT",
+        "description": "",
+        "responses": {
+          "201": {
+            "description": "Pokémon capturado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pokemon"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pokémon não encontrado na PokéAPI.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Time cheio (6 Pokémon).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PokéAPI indisponível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapturePokemonDto"
+              },
+              "example": {
+                "name": "pikachu",
+                "level": 5
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/team/{captureId}": {
+      "delete": {
+        "tags": [
+          "Meu time"
+        ],
+        "summary": "Solta um Pokémon (só o dono autenticado ou um ADMIN)",
+        "description": "O Pokémon sai do time e continua cadastrado, sem treinador.",
+        "parameters": [
+          {
+            "name": "captureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pokémon solto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pokemon"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O Pokémon pertence a outro treinador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pokémon não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O Pokémon não está em nenhum time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     }
   }

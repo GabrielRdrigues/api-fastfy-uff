@@ -10,7 +10,7 @@ export class GetTrainerTeam {
   ) {}
 
   async execute(trainerId: string): Promise<Pokemon[]> {
-    // Time vazio é válido; treinador inexistente é outro rolê e retorna 404.
+    // Time vazio é válido; treinador inexistente retorna 404.
     if (!(await this.trainerRepository.findById(trainerId))) {
       throw new NotFoundError('Treinador');
     }

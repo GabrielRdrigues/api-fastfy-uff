@@ -2,9 +2,7 @@ import { AppError } from '@domain/errors/AppError';
 
 // Validação antiga mantida como referência; as rotas atuais usam os schemas Zod.
 export function validateTrainerId(id: string): void {
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-  ) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw new AppError('O ID do treinador deve ser um UUID válido.', 400);
   }
 }
@@ -22,15 +20,8 @@ export function validateTrainerData(data: unknown, partial = false): void {
     const value = fields[field];
     if (value === undefined && partial) continue;
 
-    if (
-      typeof value !== 'string' ||
-      !value.trim() ||
-      value.trim().length > maxLength
-    ) {
-      throw new AppError(
-        `${field} deve ser um texto de 1 a ${maxLength} caracteres.`,
-        400,
-      );
+    if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) {
+      throw new AppError(`${field} deve ser um texto de 1 a ${maxLength} caracteres.`, 400);
     }
 
     if (field === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {

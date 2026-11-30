@@ -1,0 +1,77 @@
+name: CI - Quality, Build & Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ci-pipeline:
+    name: Lint, Build & Automated Tests
+    runs-on: ubuntu-latest
+
+    # banco temporário só para esta execução
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: poke_user
+          POSTGRES_PASSWORD: poke_password
+          POSTGRES_DB: pokemanager_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # validadas pelo env.ts com Zod
+    env:
+      NODE_ENV: test
+      PORT: 3333
+      DATABASE_URL: postgresql://poke_user:poke_password@localhost:5432/pokemanager_test?schema=public
+      JWT_SECRET: ci_pipeline_super_secret_jwt_key_minimum_32_characters
+      JWT_EXPIRES_IN: 15m
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      FRONTEND_URL: http://localhost:3000
+      USE_EXTERNAL_API: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # o projeto usa Node 24 (engines do package.json e Dockerfile)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Linter & Typecheck
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Setup Prisma & Database Migrations
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Run Automated Tests with Coverage
+        run: npm run test:ci
+
+      - name: Build Application
+        run: npm run build
+
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7

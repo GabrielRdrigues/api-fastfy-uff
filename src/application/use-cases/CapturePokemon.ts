@@ -19,9 +19,7 @@ export class CapturePokemon {
 
     // Checagem rápida; o repositório confere de novo dentro da transação ao salvar.
     if ((await this.pokemonRepository.countByTrainerId(trainerId)) >= 6) {
-      throw new ConflictError(
-        'O treinador já possui o limite máximo de 6 Pokémons em seu time.',
-      );
+      throw new ConflictError('O treinador já possui o limite máximo de 6 Pokémons em seu time.');
     }
 
     const external = await this.pokeApiGateway.findByName(name);

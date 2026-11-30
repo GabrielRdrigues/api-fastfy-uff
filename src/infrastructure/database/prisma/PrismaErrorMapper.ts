@@ -16,14 +16,10 @@ export class PrismaErrorMapper {
               .filter((field) => ['id', 'email'].includes(String(field)))
               .join(', ') || 'campo único'
           : 'campo único';
-        return new ConflictError(
-          `Já existe um registro cadastrado com este ${target}.`,
-        );
+        return new ConflictError(`Já existe um registro cadastrado com este ${target}.`);
       }
       case 'P2003':
-        return new ValidationError(
-          'Relacionamento inválido. O recurso associado não existe.',
-        );
+        return new ValidationError('Relacionamento inválido. O recurso associado não existe.');
       case 'P2025':
         if (notFoundMessage) return new AppError(notFoundMessage, 404);
         return new NotFoundError('Registro no banco de dados');

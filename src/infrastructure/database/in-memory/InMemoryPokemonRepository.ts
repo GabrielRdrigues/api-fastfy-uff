@@ -46,13 +46,8 @@ export class InMemoryPokemonRepository {
     return newPokemon;
   }
 
-  async update(
-    id: string,
-    updatedPokemon: UpdatePokemonDTO,
-  ): Promise<Pokemon | undefined> {
-    const pokemonIndex = this.pokemons.findIndex(
-      (pokemon) => pokemon.id === id,
-    );
+  async update(id: string, updatedPokemon: UpdatePokemonDTO): Promise<Pokemon | undefined> {
+    const pokemonIndex = this.pokemons.findIndex((pokemon) => pokemon.id === id);
     if (pokemonIndex === -1) {
       return undefined;
     }
@@ -72,9 +67,7 @@ export class InMemoryPokemonRepository {
   }
 
   async delete(id: string): Promise<Pokemon | undefined> {
-    const pokemonIndex = this.pokemons.findIndex(
-      (pokemon) => pokemon.id === id,
-    );
+    const pokemonIndex = this.pokemons.findIndex((pokemon) => pokemon.id === id);
     if (pokemonIndex === -1) {
       return undefined;
     }

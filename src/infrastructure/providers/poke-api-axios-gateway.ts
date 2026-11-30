@@ -1,9 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 import { AppError } from '@domain/errors/AppError';
-import {
-  ExternalPokemonDetails,
-  IPokeApiGateway,
-} from '@domain/gateways/IPokeApiGateway';
+import { env } from '@infrastructure/config/env';
+import { ExternalPokemonDetails, IPokeApiGateway } from '@domain/gateways/IPokeApiGateway';
 
 interface PokeApiResponse {
   id: number;
@@ -19,7 +17,7 @@ interface PokeApiResponse {
 export class PokeApiAxiosGateway implements IPokeApiGateway {
   constructor(
     private readonly httpClient: Pick<AxiosInstance, 'get'> = axios.create({
-      baseURL: 'https://pokeapi.co/api/v2',
+      baseURL: env.POKEAPI_BASE_URL,
       // Sem espera infinita: após 3 segundos, a chamada falha.
       timeout: 3000,
     }),
@@ -39,8 +37,7 @@ export class PokeApiAxiosGateway implements IPokeApiGateway {
       return {
         id: data.id,
         name: data.name,
-        spriteUrl:
-          data.sprites.other?.['official-artwork']?.front_default ?? null,
+        spriteUrl: data.sprites.other?.['official-artwork']?.front_default ?? null,
         baseExperience: data.base_experience,
         height: data.height,
         weight: data.weight,

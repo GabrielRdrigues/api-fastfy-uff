@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const trainerFields = {
+export const trainerFields = {
   name: z
     .string({ required_error: 'O nome é obrigatório' })
     .trim()

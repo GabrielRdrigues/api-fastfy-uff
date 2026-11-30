@@ -5,16 +5,8 @@ import { IPgTrainerRepository } from '@domain/repositories/IPgTrainerRepository'
 import { postgresPool } from './postgresPool';
 
 function handleUniqueViolation(error: unknown): never {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'code' in error &&
-    error.code === '23505'
-  ) {
-    throw new AppError(
-      'Já existe um Treinador cadastrado com este e-mail.',
-      409,
-    );
+  if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+    throw new AppError('Já existe um Treinador cadastrado com este e-mail.', 409);
   }
   throw error;
 }
@@ -29,11 +21,7 @@ export class PgTrainerRepository implements IPgTrainerRepository {
     `;
 
     try {
-      const result = await postgresPool.query<Trainer>(query, [
-        data.name,
-        data.email,
-        data.city,
-      ]);
+      const result = await postgresPool.query<Trainer>(query, [data.name, data.email, data.city]);
       return result.rows[0];
     } catch (error) {
       return handleUniqueViolation(error);
@@ -56,10 +44,7 @@ export class PgTrainerRepository implements IPgTrainerRepository {
     return result.rows[0];
   }
 
-  async update(
-    id: string,
-    data: UpdateTrainerDTO,
-  ): Promise<Trainer | undefined> {
+  async update(id: string, data: UpdateTrainerDTO): Promise<Trainer | undefined> {
     const query = `
       UPDATE trainers
       SET name = COALESCE($2, name), email = COALESCE($3, email), city = COALESCE($4, city)

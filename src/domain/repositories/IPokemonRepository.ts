@@ -11,10 +11,7 @@ export interface IPokemonRepository {
   findAll(filters: PokemonListFilters): Promise<PaginatedPokemons>;
   findById(id: string): Promise<Pokemon | undefined>;
   create(pokemon: CreatePokemonDTO): Promise<Pokemon>;
-  update(
-    id: string,
-    updatedPokemon: UpdatePokemonDTO,
-  ): Promise<Pokemon | undefined>;
+  update(id: string, updatedPokemon: UpdatePokemonDTO): Promise<Pokemon | undefined>;
   delete(id: string): Promise<Pokemon | undefined>;
   saveTraining(
     id: string,

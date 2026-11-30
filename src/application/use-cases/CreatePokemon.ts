@@ -18,13 +18,8 @@ export class CreatePokemon {
     }
 
     // Sem trainerId, fica sem squad. Com treinador, checamos se há vaga no time.
-    if (
-      data.trainerId &&
-      (await this.pokemonRepository.countByTrainerId(data.trainerId)) >= 6
-    ) {
-      throw new ConflictError(
-        'O treinador já possui o limite máximo de 6 Pokémons em seu time.',
-      );
+    if (data.trainerId && (await this.pokemonRepository.countByTrainerId(data.trainerId)) >= 6) {
+      throw new ConflictError('O treinador já possui o limite máximo de 6 Pokémons em seu time.');
     }
 
     // O gateway consulta a PokéAPI ou o catálogo offline, conforme o ambiente.

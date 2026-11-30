@@ -1,0 +1,5 @@
+node_modules
+dist
+coverage
+prisma/migrations
+src/main/config/swagger-output.json
