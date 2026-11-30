@@ -8,8 +8,7 @@ const pokemonProperties = {
     type: 'string',
     minLength: 1,
     maxLength: 100,
-    description:
-      'Identificador textual. Os valores search e count são reservados, independentemente de maiúsculas ou minúsculas.',
+    description: 'ID do Pokémon. Não pode ser search nem count.',
     example: 'c01ead76-1b3a-4d3a-a627-5e27120ad1ec',
   },
   name: { type: 'string', minLength: 2, maxLength: 150, example: 'pikachu' },
@@ -76,11 +75,11 @@ const passwordProperty = {
 const authTokensProperties = {
   accessToken: {
     type: 'string',
-    description: 'JWT curto. Use no botão Authorize como: Bearer <token>.',
+    description: 'Token JWT de acesso.',
   },
   refreshToken: {
     type: 'string',
-    description: 'Token opaco de uso único para POST /auth/refresh-token.',
+    description: 'Token usado para renovar a sessão.',
   },
   tokenType: { type: 'string', example: 'Bearer' },
   expiresIn: { type: 'string', example: '15m' },
@@ -90,18 +89,17 @@ const doc = {
   info: {
     version: '1.0.0',
     title: 'PokéManager API',
-    description:
-      'Para testar: 1) cadastre-se em POST /auth/register; 2) faça login em POST /auth/login e copie accessToken; 3) clique em Authorize e cole o token; 4) capture em POST /me/team/catch e copie o data.id do Pokémon para treinar ou soltar. Rotas de escrita em /pokemons exigem ADMIN. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu.',
+    description: 'API para gerenciar treinadores e Pokémon.',
   },
   servers: [{ url: '/', description: 'Servidor atual' }],
   tags: [
     {
       name: 'Autenticação',
-      description: 'Cadastro, login (JWT + refresh token), perfil, renovação e logout.',
+      description: 'Cadastro, login e sessão.',
     },
     {
       name: 'Meu time',
-      description: 'Rotas do treinador autenticado; o ID vem do token JWT.',
+      description: 'Rotas do treinador logado.',
     },
     {
       name: 'Pokémon',
@@ -109,7 +107,7 @@ const doc = {
     },
     {
       name: 'Treinadores',
-      description: 'Cadastro e consulta de treinadores com e-mail único.',
+      description: 'Consulta e edição de treinadores.',
     },
     {
       name: 'Pokédex',
@@ -122,7 +120,7 @@ const doc = {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Cole apenas o accessToken retornado por POST /auth/login.',
+        description: 'Cole o accessToken recebido no login.',
       },
     },
     schemas: {
@@ -224,7 +222,7 @@ const doc = {
           gainedExperience: {
             type: 'integer',
             example: 28,
-            description: 'Um quarto de baseExperience, arredondado para baixo, com mínimo de 1.',
+            description: 'XP ganho no treino.',
           },
           leveledUp: { type: 'boolean', example: false },
           level: pokemonProperties.level,
@@ -255,8 +253,7 @@ const doc = {
           trainerId: {
             type: 'string',
             format: 'uuid',
-            description:
-              'Opcional. Copie data.id de um treinador existente; omita para cadastrar sem treinador.',
+            description: 'ID do treinador (opcional).',
           },
         },
       },
@@ -265,7 +262,7 @@ const doc = {
         additionalProperties: false,
         example: { level: 10 },
         minProperties: 1,
-        description: 'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
+        description: 'Informe pelo menos um campo.',
         properties: {
           name: pokemonProperties.name,
           type: pokemonProperties.type,
@@ -309,7 +306,6 @@ const doc = {
       Trainer: {
         type: 'object',
         required: ['id', 'name', 'email', 'city', 'role', 'createdAt'],
-        description: 'Nunca inclui senha ou hash.',
         properties: {
           id: {
             type: 'string',
@@ -330,7 +326,7 @@ const doc = {
         additionalProperties: false,
         example: { city: 'Niterói' },
         minProperties: 1,
-        description: 'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
+        description: 'Informe pelo menos um campo.',
         properties: trainerProperties,
       },
       ErrorResponse: {
@@ -444,9 +440,7 @@ async function generateSwagger(): Promise<void> {
           parameter.schema = trainer
             ? { type: 'string', format: 'uuid' }
             : { type: 'string', minLength: 1, maxLength: 100 };
-          parameter.description = trainer
-            ? 'UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers.'
-            : 'ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem.';
+          parameter.description = trainer ? 'ID do treinador.' : 'ID do Pokémon.';
         } else if (parameter.in === 'query') {
           // O autogen interpreta schema inline como objeto de exemplo.
           // Preserve os tipos OpenAPI reais dos parâmetros declarados nas rotas.

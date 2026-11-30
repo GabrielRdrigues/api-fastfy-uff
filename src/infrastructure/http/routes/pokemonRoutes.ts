@@ -61,7 +61,7 @@ pokemonRouter.get('/search', validateRequest({ query: searchPokemonsQuerySchema 
   /*
     #swagger.tags = ['Pokémon']
     #swagger.summary = 'Busca Pokémons por parte do nome'
-    #swagger.description = 'Busca no PostgreSQL com ILIKE, ignorando maiúsculas e minúsculas.'
+    #swagger.description = 'Não diferencia maiúsculas de minúsculas.'
     #swagger.parameters['name'] = {
       in: 'query',
       required: true,
@@ -132,7 +132,7 @@ pokemonRouter.post(
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[403] = { description: 'Apenas ADMIN.' }
-    #swagger.description = 'Cadastra pelo nome e enriquece os dados por meio do gateway da PokéAPI.'
+    #swagger.description = 'Cadastra pelo nome e busca os outros dados na PokéAPI.'
     #swagger.requestBody = {
       required: true,
       content: {
@@ -233,16 +233,16 @@ pokemonRouter.post(
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos (dono ou ADMIN)'
+    #swagger.summary = 'Treina um Pokémon (dono ou ADMIN)'
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[403] = { description: 'Apenas o dono do Pokémon ou um ADMIN.' }
-    #swagger.description = 'Sem corpo ou com objeto vazio. O treino concede floor(baseExperience / 4), com mínimo de 1 XP. Custo para subir: 100 vezes o nível atual. Alteração manual de nível continua disponível para testes e preserva XP e descanso.'
+    #swagger.description = 'O Pokémon ganha XP e precisa descansar 30 minutos até o próximo treino.'
     #swagger.parameters['id'] = { in: 'path', required: true, schema: { type: 'string' } }
     #swagger.responses[200] = { description: 'Treino concluído.', content: { 'application/json': { schema: { $ref: '#/components/schemas/TrainingResult' } } } }
     #swagger.responses[400] = { description: 'ID inválido ou campos não permitidos no corpo.' }
     #swagger.responses[404] = { description: 'Pokémon não encontrado.' }
-    #swagger.responses[409] = { description: 'Nível máximo ou descanso pendente. Durante descanso, details contém nextTrainingAt.' }
+    #swagger.responses[409] = { description: 'Pokémon no nível máximo ou descansando.' }
     */
     return pokemonController.train(req, res);
   },
@@ -259,7 +259,7 @@ pokemonRouter.patch(
   (req, res) => {
     /*
     #swagger.tags = ['Pokémon']
-    #swagger.summary = 'Define o nível manualmente (testes) (ADMIN)'
+    #swagger.summary = 'Altera o nível de um Pokémon (ADMIN)'
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[403] = { description: 'Apenas ADMIN.' }
@@ -278,7 +278,7 @@ pokemonRouter.patch(
         }
       }
     }
-    #swagger.responses[204] = { description: 'Nível atualizado. A resposta não possui conteúdo.' }
+    #swagger.responses[204] = { description: 'Nível atualizado.' }
     #swagger.responses[400] = { description: 'O nível deve ser um número inteiro entre 1 e 100.' }
     #swagger.responses[404] = { description: 'Pokémon não encontrado.' }
   */
@@ -307,7 +307,7 @@ pokemonRouter.delete(
       description: 'ID do Pokémon.'
     }
     #swagger.responses[204] = {
-      description: 'Pokémon removido com sucesso. A resposta não possui conteúdo.'
+      description: 'Pokémon removido com sucesso.'
     }
     #swagger.responses[404] = {
       description: 'Pokémon não encontrado.',

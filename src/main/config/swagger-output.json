@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "PokéManager API",
-    "description": "Para testar: 1) cadastre-se em POST /auth/register; 2) faça login em POST /auth/login e copie accessToken; 3) clique em Authorize e cole o token; 4) capture em POST /me/team/catch e copie o data.id do Pokémon para treinar ou soltar. Rotas de escrita em /pokemons exigem ADMIN. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu."
+    "description": "API para gerenciar treinadores e Pokémon."
   },
   "servers": [
     {
@@ -14,11 +14,11 @@
   "tags": [
     {
       "name": "Autenticação",
-      "description": "Cadastro, login (JWT + refresh token), perfil, renovação e logout."
+      "description": "Cadastro, login e sessão."
     },
     {
       "name": "Meu time",
-      "description": "Rotas do treinador autenticado; o ID vem do token JWT."
+      "description": "Rotas do treinador logado."
     },
     {
       "name": "Pokémon",
@@ -26,7 +26,7 @@
     },
     {
       "name": "Treinadores",
-      "description": "Cadastro e consulta de treinadores com e-mail único."
+      "description": "Consulta e edição de treinadores."
     },
     {
       "name": "Pokédex",
@@ -39,7 +39,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Cole apenas o accessToken retornado por POST /auth/login."
+        "description": "Cole o accessToken recebido no login."
       }
     },
     "schemas": {
@@ -125,7 +125,7 @@
         "properties": {
           "refreshToken": {
             "type": "string",
-            "description": "Token opaco de uso único para POST /auth/refresh-token."
+            "description": "Token usado para renovar a sessão."
           }
         }
       },
@@ -161,11 +161,11 @@
         "properties": {
           "accessToken": {
             "type": "string",
-            "description": "JWT curto. Use no botão Authorize como: Bearer <token>."
+            "description": "Token JWT de acesso."
           },
           "refreshToken": {
             "type": "string",
-            "description": "Token opaco de uso único para POST /auth/refresh-token."
+            "description": "Token usado para renovar a sessão."
           },
           "tokenType": {
             "type": "string",
@@ -185,11 +185,11 @@
           },
           "accessToken": {
             "type": "string",
-            "description": "JWT curto. Use no botão Authorize como: Bearer <token>."
+            "description": "Token JWT de acesso."
           },
           "refreshToken": {
             "type": "string",
-            "description": "Token opaco de uso único para POST /auth/refresh-token."
+            "description": "Token usado para renovar a sessão."
           },
           "tokenType": {
             "type": "string",
@@ -222,7 +222,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "Identificador textual. Os valores search e count são reservados, independentemente de maiúsculas ou minúsculas.",
+            "description": "ID do Pokémon. Não pode ser search nem count.",
             "example": "c01ead76-1b3a-4d3a-a627-5e27120ad1ec"
           },
           "name": {
@@ -368,7 +368,7 @@
           "gainedExperience": {
             "type": "integer",
             "example": 28,
-            "description": "Um quarto de baseExperience, arredondado para baixo, com mínimo de 1."
+            "description": "XP ganho no treino."
           },
           "leveledUp": {
             "type": "boolean",
@@ -413,7 +413,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "Identificador textual. Os valores search e count são reservados, independentemente de maiúsculas ou minúsculas.",
+            "description": "ID do Pokémon. Não pode ser search nem count.",
             "example": "c01ead76-1b3a-4d3a-a627-5e27120ad1ec"
           },
           "name": {
@@ -450,7 +450,7 @@
           "trainerId": {
             "type": "string",
             "format": "uuid",
-            "description": "Opcional. Copie data.id de um treinador existente; omita para cadastrar sem treinador."
+            "description": "ID do treinador (opcional)."
           }
         }
       },
@@ -461,7 +461,7 @@
           "level": 10
         },
         "minProperties": 1,
-        "description": "Informe ao menos um campo. Campos omitidos mantêm seu valor atual.",
+        "description": "Informe pelo menos um campo.",
         "properties": {
           "name": {
             "type": "string",
@@ -616,7 +616,6 @@
           "role",
           "createdAt"
         ],
-        "description": "Nunca inclui senha ou hash.",
         "properties": {
           "id": {
             "type": "string",
@@ -664,7 +663,7 @@
           "city": "Niterói"
         },
         "minProperties": 1,
-        "description": "Informe ao menos um campo. Campos omitidos mantêm seu valor atual.",
+        "description": "Informe pelo menos um campo.",
         "properties": {
           "name": {
             "type": "string",
@@ -839,7 +838,7 @@
           "Pokémon"
         ],
         "summary": "Cadastra um novo Pokémon (ADMIN)",
-        "description": "Cadastra pelo nome e enriquece os dados por meio do gateway da PokéAPI.",
+        "description": "Cadastra pelo nome e busca os outros dados na PokéAPI.",
         "responses": {
           "201": {
             "description": "Pokémon cadastrado com sucesso.",
@@ -948,7 +947,7 @@
           "Pokémon"
         ],
         "summary": "Busca Pokémons por parte do nome",
-        "description": "Busca no PostgreSQL com ILIKE, ignorando maiúsculas e minúsculas.",
+        "description": "Não diferencia maiúsculas de minúsculas.",
         "parameters": [
           {
             "name": "name",
@@ -1033,7 +1032,7 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
@@ -1085,7 +1084,7 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
@@ -1204,12 +1203,12 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
           "204": {
-            "description": "Pokémon removido com sucesso. A resposta não possui conteúdo."
+            "description": "Pokémon removido com sucesso."
           },
           "400": {
             "description": "Dados inválidos.",
@@ -1274,8 +1273,8 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Treina um Pokémon: ganha XP com base na espécie e descansa por 30 minutos (dono ou ADMIN)",
-        "description": "Sem corpo ou com objeto vazio. O treino concede floor(baseExperience / 4), com mínimo de 1 XP. Custo para subir: 100 vezes o nível atual. Alteração manual de nível continua disponível para testes e preserva XP e descanso.",
+        "summary": "Treina um Pokémon (dono ou ADMIN)",
+        "description": "O Pokémon ganha XP e precisa descansar 30 minutos até o próximo treino.",
         "parameters": [
           {
             "name": "id",
@@ -1286,7 +1285,7 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
@@ -1341,7 +1340,7 @@
             }
           },
           "409": {
-            "description": "Nível máximo ou descanso pendente. Durante descanso, details contém nextTrainingAt.",
+            "description": "Pokémon no nível máximo ou descansando.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1373,7 +1372,7 @@
         "tags": [
           "Pokémon"
         ],
-        "summary": "Define o nível manualmente (testes) (ADMIN)",
+        "summary": "Altera o nível de um Pokémon (ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1385,12 +1384,12 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
           "204": {
-            "description": "Nível atualizado. A resposta não possui conteúdo."
+            "description": "Nível atualizado."
           },
           "400": {
             "description": "O nível deve ser um número inteiro entre 1 e 100.",
@@ -1504,7 +1503,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Lista conquistas permanentes e progresso do treinador",
+        "summary": "Lista as conquistas do treinador",
         "description": "",
         "parameters": [
           {
@@ -1515,7 +1514,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1568,7 +1567,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1624,7 +1623,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1755,7 +1754,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1795,7 +1794,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Atualiza um treinador preservando os campos omitidos (dono ou ADMIN)",
+        "summary": "Atualiza um treinador (dono ou ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1806,7 +1805,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1912,7 +1911,7 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Remove o treinador e deixa seus Pokémons selvagens (dono ou ADMIN)",
+        "summary": "Remove um treinador (dono ou ADMIN)",
         "description": "",
         "parameters": [
           {
@@ -1923,7 +1922,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -1993,8 +1992,8 @@
         "tags": [
           "Treinadores"
         ],
-        "summary": "Altera o papel de acesso (RBAC: apenas GYM_LEADER ou ADMIN)",
-        "description": "GYM_LEADER define USER ou GYM_LEADER; apenas ADMIN concede ou remove ADMIN. Ninguém altera o próprio papel. O treinador alterado precisa fazer login de novo.",
+        "summary": "Altera o papel de um treinador (GYM_LEADER ou ADMIN)",
+        "description": "Só um ADMIN pode dar ou tirar o papel ADMIN.",
         "parameters": [
           {
             "name": "id",
@@ -2004,7 +2003,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "UUID do treinador cadastrado. Copie data.id de POST /trainers ou id de GET /trainers."
+            "description": "ID do treinador."
           }
         ],
         "responses": {
@@ -2119,7 +2118,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Dados oficiais formatados. Consulta não cadastra Pokémon.",
+            "description": "Dados do Pokémon.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2166,11 +2165,11 @@
         "tags": [
           "Autenticação"
         ],
-        "summary": "Cadastra um treinador com senha criptografada (bcrypt)",
-        "description": "O papel é sempre USER; um campo role enviado no corpo é ignorado.",
+        "summary": "Cadastra um treinador",
+        "description": "",
         "responses": {
           "201": {
-            "description": "Treinador cadastrado (sem senha na resposta).",
+            "description": "Treinador cadastrado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2241,7 +2240,7 @@
         "tags": [
           "Autenticação"
         ],
-        "summary": "Autentica e emite JWT (Bearer) e refresh token",
+        "summary": "Faz login",
         "description": "",
         "responses": {
           "200": {
@@ -2306,7 +2305,7 @@
         "tags": [
           "Autenticação"
         ],
-        "summary": "Renova a sessão (rotação: o refresh token usado é queimado)",
+        "summary": "Renova o token de acesso",
         "description": "",
         "responses": {
           "200": {
@@ -2330,7 +2329,7 @@
             }
           },
           "401": {
-            "description": "Refresh token inválido, expirado ou já utilizado.",
+            "description": "Refresh token inválido ou expirado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2370,7 +2369,7 @@
         "tags": [
           "Autenticação"
         ],
-        "summary": "Perfil do treinador autenticado",
+        "summary": "Mostra o perfil do treinador logado",
         "description": "",
         "responses": {
           "200": {
@@ -2384,7 +2383,7 @@
             }
           },
           "401": {
-            "description": "Token ausente, inválido, expirado ou revogado.",
+            "description": "Não autenticado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2416,14 +2415,14 @@
         "tags": [
           "Autenticação"
         ],
-        "summary": "Encerra a sessão: revoga o access token e os refresh tokens",
+        "summary": "Faz logout",
         "description": "",
         "responses": {
           "204": {
             "description": "Sessão encerrada."
           },
           "401": {
-            "description": "Token ausente, inválido, expirado ou revogado.",
+            "description": "Não autenticado.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2455,7 +2454,7 @@
         "tags": [
           "Meu time"
         ],
-        "summary": "Lista o time do treinador autenticado",
+        "summary": "Lista o meu time",
         "description": "",
         "responses": {
           "200": {
@@ -2504,7 +2503,7 @@
         "tags": [
           "Meu time"
         ],
-        "summary": "Captura um Pokémon para o treinador do token JWT",
+        "summary": "Captura um Pokémon para o meu time",
         "description": "",
         "responses": {
           "201": {
@@ -2612,8 +2611,8 @@
         "tags": [
           "Meu time"
         ],
-        "summary": "Solta um Pokémon (só o dono autenticado ou um ADMIN)",
-        "description": "O Pokémon sai do time e continua cadastrado, sem treinador.",
+        "summary": "Solta um Pokémon (dono ou ADMIN)",
+        "description": "",
         "parameters": [
           {
             "name": "captureId",
@@ -2624,7 +2623,7 @@
               "minLength": 1,
               "maxLength": 100
             },
-            "description": "ID do registro no banco, não o número da espécie na PokéAPI. Copie data.id do cadastro/captura ou data[].id da listagem."
+            "description": "ID do Pokémon."
           }
         ],
         "responses": {
