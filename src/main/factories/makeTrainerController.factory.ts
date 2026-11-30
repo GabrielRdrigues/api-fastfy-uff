@@ -1,12 +1,13 @@
 import { GetTrainerAchievements } from '@application/use-cases/GetTrainerAchievements';
 import { PrismaTrainerAchievementRepository } from '@infrastructure/database/prisma/PrismaTrainerAchievementRepository';
-import { CreateTrainer } from '@application/use-cases/CreateTrainer';
 import { CapturePokemon } from '@application/use-cases/CapturePokemon';
 import { DeleteTrainer } from '@application/use-cases/DeleteTrainer';
 import { GetTrainerById } from '@application/use-cases/GetTrainerById';
 import { GetTrainerTeam } from '@application/use-cases/GetTrainerTeam';
 import { ListTrainers } from '@application/use-cases/ListTrainers';
 import { UpdateTrainer } from '@application/use-cases/UpdateTrainer';
+import { UpdateTrainerRole } from '@application/use-cases/UpdateTrainerRole';
+import { tokenRepository } from '@main/factories/makeSecurityProviders.factory';
 import { PrismaPokemonRepository } from '@infrastructure/database/prisma/PrismaPokemonRepository';
 import { PrismaTrainerRepository } from '@infrastructure/database/prisma/PrismaTrainerRepository';
 import { TrainerController } from '@infrastructure/http/controllers/TrainerController';
@@ -19,7 +20,6 @@ export function makeTrainerController(): TrainerController {
   const pokeApiGateway = makePokemonExternalGateway();
 
   return new TrainerController(
-    new CreateTrainer(trainerRepository),
     new ListTrainers(trainerRepository),
     new GetTrainerById(trainerRepository),
     new UpdateTrainer(trainerRepository),
@@ -31,5 +31,6 @@ export function makeTrainerController(): TrainerController {
       pokemonRepository,
       new PrismaTrainerAchievementRepository(),
     ),
+    new UpdateTrainerRole(trainerRepository, tokenRepository),
   );
 }

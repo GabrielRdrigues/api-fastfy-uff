@@ -6,11 +6,8 @@ import { searchPokedexQuerySchema } from '@infrastructure/http/schemas/pokedexSc
 const pokedexRouter = Router();
 const pokedexController = makePokedexController();
 
-pokedexRouter.get(
-  '/search',
-  validateRequest({ query: searchPokedexQuerySchema }),
-  (req, res) => {
-    /*
+pokedexRouter.get('/search', validateRequest({ query: searchPokedexQuerySchema }), (req, res) => {
+  /*
       #swagger.tags = ['Pokédex']
       #swagger.summary = 'Consulta um Pokémon diretamente na PokéAPI'
       #swagger.parameters['name'] = { in: 'query', required: true, schema: { type: 'string', example: 'pikachu' } }
@@ -18,8 +15,7 @@ pokedexRouter.get(
       #swagger.responses[404] = { description: 'Pokémon não encontrado na PokéAPI.' }
       #swagger.responses[503] = { description: 'PokéAPI temporariamente indisponível.' }
     */
-    return pokedexController.search(req, res);
-  },
-);
+  return pokedexController.search(req, res);
+});
 
 export default pokedexRouter;

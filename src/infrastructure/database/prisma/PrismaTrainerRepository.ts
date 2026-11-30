@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { CreateTrainerDTO, UpdateTrainerDTO } from '@application/dtos/trainer';
+import { Role } from '@domain/entities/Role';
 import { Trainer } from '@domain/entities/Trainer';
 import { ITrainerRepository } from '@domain/repositories/ITrainerRepository';
 import { prisma } from './client';
@@ -7,19 +8,32 @@ import { PrismaErrorMapper } from './PrismaErrorMapper';
 
 export class PrismaTrainerRepository implements ITrainerRepository {
   async create(data: CreateTrainerDTO): Promise<Trainer> {
-    return prisma.trainer.create({ data });
+    return new Trainer(await prisma.trainer.create({ data }));
   }
 
   async findAll(): Promise<Trainer[]> {
-    return prisma.trainer.findMany({ orderBy: { createdAt: 'asc' } });
+    const rows = await prisma.trainer.findMany({ orderBy: { createdAt: 'asc' } });
+    return rows.map((row) => new Trainer(row));
   }
 
   async findById(id: string): Promise<Trainer | undefined> {
-    return (await prisma.trainer.findUnique({ where: { id } })) ?? undefined;
+    const row = await prisma.trainer.findUnique({ where: { id } });
+    return row ? new Trainer(row) : undefined;
+  }
+
+  async findByEmail(email: string): Promise<Trainer | undefined> {
+    const row = await prisma.trainer.findUnique({
+      where: { email: email.trim().toLowerCase() },
+    });
+    return row ? new Trainer(row) : undefined;
   }
 
   async update(id: string, data: UpdateTrainerDTO): Promise<Trainer> {
-    return prisma.trainer.update({ where: { id }, data });
+    return new Trainer(await prisma.trainer.update({ where: { id }, data }));
+  }
+
+  async updateRole(id: string, role: Role): Promise<Trainer> {
+    return new Trainer(await prisma.trainer.update({ where: { id }, data: { role } }));
   }
 
   async delete(id: string): Promise<void> {
@@ -39,10 +53,7 @@ export class PrismaTrainerRepository implements ITrainerRepository {
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        throw PrismaErrorMapper.toAppError(
-          error,
-          'Treinador não encontrado para exclusão',
-        );
+        throw PrismaErrorMapper.toAppError(error, 'Treinador não encontrado para exclusão');
       }
       throw error;
     }

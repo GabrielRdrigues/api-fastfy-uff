@@ -9,11 +9,7 @@ interface RequestValidationSchemas {
 
 export const validateRequest = (schemas: RequestValidationSchemas) => {
   // A portaria da API: só segue para o controller se os dados passarem no Zod.
-  return async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const validated: Record<string, unknown> = {};
       if (schemas.body) {

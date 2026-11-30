@@ -9,7 +9,7 @@ async function migrate(): Promise<void> {
       'utf8',
     );
     await postgresPool.query(sql);
-    console.log('Tabelas pokemons e trainers prontas.');
+    console.warn('Tabelas pokemons e trainers prontas.');
   } catch (error) {
     console.error(
       'Falha ao criar as tabelas:',

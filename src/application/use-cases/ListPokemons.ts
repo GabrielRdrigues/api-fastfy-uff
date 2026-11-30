@@ -1,7 +1,4 @@
-import {
-  PaginatedPokemons,
-  PokemonListFilters,
-} from '@application/dtos/pokemon';
+import { PaginatedPokemons, PokemonListFilters } from '@application/dtos/pokemon';
 import { IPokemonRepository } from '@domain/repositories/IPokemonRepository';
 
 export class ListPokemons {

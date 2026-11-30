@@ -1,10 +1,6 @@
 ﻿import { TrainPokemon } from '@application/use-cases/TrainPokemon';
 import { Request, Response } from 'express';
-import {
-  CreatePokemonDTO,
-  PokemonListFilters,
-  UpdatePokemonDTO,
-} from '@application/dtos/pokemon';
+import { CreatePokemonDTO, PokemonListFilters, UpdatePokemonDTO } from '@application/dtos/pokemon';
 import { CountPokemons } from '@application/use-cases/CountPokemons';
 import { CreatePokemon } from '@application/use-cases/CreatePokemon';
 import { DeletePokemon } from '@application/use-cases/DeletePokemon';
@@ -66,9 +62,9 @@ export class PokemonController {
     return res.status(204).send();
   }
 
-  async train(_req: Request, res: Response): Promise<Response> {
+  async train(req: Request, res: Response): Promise<Response> {
     const { id } = this.validated<{ id: string }>(res, 'params');
-    return res.status(200).json(await this.trainPokemon.execute(id));
+    return res.status(200).json(await this.trainPokemon.execute(id, req.user));
   }
 
   async updateLevel(_req: Request, res: Response): Promise<Response> {

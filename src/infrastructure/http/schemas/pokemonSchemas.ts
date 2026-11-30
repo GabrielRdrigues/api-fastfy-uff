@@ -1,14 +1,7 @@
 import { z } from 'zod';
 
 // Esta lista limita o tipo enviado nos pedidos e filtros; não cobre toda a PokéAPI.
-export const pokemonTypes = [
-  'FIRE',
-  'WATER',
-  'GRASS',
-  'ELECTRIC',
-  'POISON',
-  'FLYING',
-] as const;
+export const pokemonTypes = ['FIRE', 'WATER', 'GRASS', 'ELECTRIC', 'POISON', 'FLYING'] as const;
 
 const pokemonTypeSchema = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
@@ -41,10 +34,7 @@ export const createPokemonSchema = z
     type: pokemonTypeSchema.optional(),
     hp: z.number().int().min(0).optional(),
     level: z.number().int().min(1).max(100).optional().default(1),
-    trainerId: z
-      .string()
-      .uuid('O trainerId deve ser um UUID válido')
-      .optional(),
+    trainerId: z.string().uuid('O trainerId deve ser um UUID válido').optional(),
   })
   .strict('O payload contém campos não permitidos');
 

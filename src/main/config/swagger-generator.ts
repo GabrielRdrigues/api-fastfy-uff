@@ -58,15 +58,51 @@ const trainerProperties = {
   },
 };
 
+const roleProperty = {
+  type: 'string',
+  enum: ['USER', 'GYM_LEADER', 'ADMIN'],
+  example: 'USER',
+};
+
+const passwordProperty = {
+  type: 'string',
+  format: 'password',
+  minLength: 8,
+  maxLength: 72,
+  description: 'Mínimo de 8 caracteres, com ao menos uma letra e um número.',
+  example: 'pikachu123',
+};
+
+const authTokensProperties = {
+  accessToken: {
+    type: 'string',
+    description: 'JWT curto. Use no botão Authorize como: Bearer <token>.',
+  },
+  refreshToken: {
+    type: 'string',
+    description: 'Token opaco de uso único para POST /auth/refresh-token.',
+  },
+  tokenType: { type: 'string', example: 'Bearer' },
+  expiresIn: { type: 'string', example: '15m' },
+};
+
 const doc = {
   info: {
     version: '1.0.0',
     title: 'PokéManager API',
     description:
-      'Para testar: 1) crie um treinador e copie data.id; 2) use esse UUID nas rotas de captura e equipe; 3) copie o data.id do Pokémon para consultar, editar ou treinar. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu.',
+      'Para testar: 1) cadastre-se em POST /auth/register; 2) faça login em POST /auth/login e copie accessToken; 3) clique em Authorize e cole o token; 4) capture em POST /me/team/catch e copie o data.id do Pokémon para treinar ou soltar. Rotas de escrita em /pokemons exigem ADMIN. O ID salvo no banco é diferente do número da espécie na PokéAPI. Ao repetir um cadastro de treinador, use outro e-mail. Na Pokédex, use o nome completo em inglês, como pikachu.',
   },
   servers: [{ url: '/', description: 'Servidor atual' }],
   tags: [
+    {
+      name: 'Autenticação',
+      description: 'Cadastro, login (JWT + refresh token), perfil, renovação e logout.',
+    },
+    {
+      name: 'Meu time',
+      description: 'Rotas do treinador autenticado; o ID vem do token JWT.',
+    },
     {
       name: 'Pokémon',
       description: 'Cadastro, busca, contagem e nível de Pokémon.',
@@ -81,7 +117,61 @@ const doc = {
     },
   ],
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Cole apenas o accessToken retornado por POST /auth/login.',
+      },
+    },
     schemas: {
+      RegisterDto: {
+        type: 'object',
+        example: {
+          name: 'Ash Ketchum',
+          email: 'ash@example.com',
+          city: 'Pallet Town',
+          password: 'pikachu123',
+        },
+        required: ['name', 'email', 'city', 'password'],
+        properties: { ...trainerProperties, password: passwordProperty },
+      },
+      LoginDto: {
+        type: 'object',
+        example: { email: 'ash@example.com', password: 'pikachu123' },
+        required: ['email', 'password'],
+        properties: {
+          email: trainerProperties.email,
+          password: passwordProperty,
+        },
+      },
+      RefreshTokenDto: {
+        type: 'object',
+        additionalProperties: false,
+        example: { refreshToken: 'cole-aqui-o-refreshToken-do-login' },
+        required: ['refreshToken'],
+        properties: { refreshToken: authTokensProperties.refreshToken },
+      },
+      UpdateRoleDto: {
+        type: 'object',
+        additionalProperties: false,
+        example: { role: 'GYM_LEADER' },
+        required: ['role'],
+        properties: { role: roleProperty },
+      },
+      AuthTokens: {
+        type: 'object',
+        required: ['accessToken', 'refreshToken', 'tokenType', 'expiresIn'],
+        properties: authTokensProperties,
+      },
+      LoginResponse: {
+        type: 'object',
+        properties: {
+          user: { $ref: '#/components/schemas/Trainer' },
+          ...authTokensProperties,
+        },
+      },
       Pokemon: {
         type: 'object',
         required: [
@@ -134,8 +224,7 @@ const doc = {
           gainedExperience: {
             type: 'integer',
             example: 28,
-            description:
-              'Um quarto de baseExperience, arredondado para baixo, com mínimo de 1.',
+            description: 'Um quarto de baseExperience, arredondado para baixo, com mínimo de 1.',
           },
           leveledUp: { type: 'boolean', example: false },
           level: pokemonProperties.level,
@@ -176,8 +265,7 @@ const doc = {
         additionalProperties: false,
         example: { level: 10 },
         minProperties: 1,
-        description:
-          'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
+        description: 'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
         properties: {
           name: pokemonProperties.name,
           type: pokemonProperties.type,
@@ -198,15 +286,7 @@ const doc = {
       },
       PokeApiPokemon: {
         type: 'object',
-        required: [
-          'id',
-          'name',
-          'baseExperience',
-          'height',
-          'weight',
-          'types',
-          'stats',
-        ],
+        required: ['id', 'name', 'baseExperience', 'height', 'weight', 'types', 'stats'],
         properties: {
           id: { type: 'integer', example: 25 },
           name: pokemonProperties.name,
@@ -228,7 +308,8 @@ const doc = {
       },
       Trainer: {
         type: 'object',
-        required: ['id', 'name', 'email', 'city', 'createdAt'],
+        required: ['id', 'name', 'email', 'city', 'role', 'createdAt'],
+        description: 'Nunca inclui senha ou hash.',
         properties: {
           id: {
             type: 'string',
@@ -236,6 +317,7 @@ const doc = {
             example: '550e8400-e29b-41d4-a716-446655440000',
           },
           ...trainerProperties,
+          role: roleProperty,
           createdAt: {
             type: 'string',
             format: 'date-time',
@@ -243,24 +325,12 @@ const doc = {
           },
         },
       },
-      CreateTrainerDto: {
-        type: 'object',
-        additionalProperties: false,
-        example: {
-          name: 'Ash Ketchum',
-          email: 'ash@example.com',
-          city: 'Pallet Town',
-        },
-        required: ['name', 'email', 'city'],
-        properties: trainerProperties,
-      },
       UpdateTrainerDto: {
         type: 'object',
         additionalProperties: false,
         example: { city: 'Niterói' },
         minProperties: 1,
-        description:
-          'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
+        description: 'Informe ao menos um campo. Campos omitidos mantêm seu valor atual.',
         properties: trainerProperties,
       },
       ErrorResponse: {
@@ -290,6 +360,7 @@ interface DocumentOperation {
     content: Record<string, { schema?: { $ref?: string }; example?: unknown }>;
   };
   responses: Record<string, { description: string; content?: unknown }>;
+  security?: unknown[];
 }
 
 interface GeneratedDocument {
@@ -304,6 +375,8 @@ async function generateSwagger(): Promise<void> {
     { prefix: '/api/v1/pokemons', file: 'pokemonRoutes.ts' },
     { prefix: '/api/v1/trainers', file: 'trainerRoutes.ts' },
     { prefix: '/api/v1/pokedex', file: 'pokedexRoutes.ts' },
+    { prefix: '/api/v1/auth', file: 'auth-routes.ts' },
+    { prefix: '/api/v1/me', file: 'me-routes.ts' },
   ];
   const swaggerDocument: GeneratedDocument = {
     openapi: '3.0.0',
@@ -320,11 +393,7 @@ async function generateSwagger(): Promise<void> {
     autoHeaders: false,
   });
   for (const resource of resources) {
-    const file = path.resolve(
-      __dirname,
-      '../../infrastructure/http/routes',
-      resource.file,
-    );
+    const file = path.resolve(__dirname, '../../infrastructure/http/routes', resource.file);
     // O autogen infere e altera os schemas recebidos; preserve os schemas OpenAPI explícitos.
     const result = await generate(outputFile, [file], structuredClone(doc));
     if (!result || !result.success) {
@@ -345,7 +414,16 @@ async function generateSwagger(): Promise<void> {
     '/api/v1/pokemons/{id}': ['get', 'put', 'delete'],
     '/api/v1/pokemons/{id}/level': ['patch'],
     '/api/v1/pokemons/{id}/train': ['post'],
-    '/api/v1/trainers': ['get', 'post'],
+    '/api/v1/auth/register': ['post'],
+    '/api/v1/auth/login': ['post'],
+    '/api/v1/auth/refresh-token': ['post'],
+    '/api/v1/auth/me': ['get'],
+    '/api/v1/auth/logout': ['post'],
+    '/api/v1/me/team': ['get'],
+    '/api/v1/me/team/catch': ['post'],
+    '/api/v1/me/team/{captureId}': ['delete'],
+    '/api/v1/trainers/{id}/role': ['patch'],
+    '/api/v1/trainers': ['get'],
     '/api/v1/trainers/{id}': ['get', 'put', 'delete'],
     '/api/v1/trainers/{trainerId}/captures': ['post'],
     '/api/v1/trainers/{trainerId}/team': ['get'],
@@ -354,10 +432,7 @@ async function generateSwagger(): Promise<void> {
   };
   for (const [route, methods] of Object.entries(requiredRoutes)) {
     for (const method of methods) {
-      assert.ok(
-        paths[route]?.[method],
-        `Swagger incompleto: ${method.toUpperCase()} ${route}.`,
-      );
+      assert.ok(paths[route]?.[method], `Swagger incompleto: ${method.toUpperCase()} ${route}.`);
     }
   }
 
@@ -406,35 +481,34 @@ async function generateSwagger(): Promise<void> {
               example: route.startsWith('/api/v1/pokedex') ? 'pikachu' : 'pika',
             },
           };
-          assert.ok(
-            querySchemas[parameter.name],
-            `Parâmetro inesperado: ${parameter.name}`,
-          );
+          assert.ok(querySchemas[parameter.name], `Parâmetro inesperado: ${parameter.name}`);
           parameter.schema = querySchemas[parameter.name];
         }
       }
       const media = operation.requestBody?.content['application/json'];
       const schemaName = media?.schema?.$ref?.split('/').pop();
       if (media && schemaName) {
-        const schemas = doc.components.schemas as Record<
-          string,
-          { example?: unknown }
-        >;
-        if (schemas[schemaName]?.example)
-          media.example = schemas[schemaName].example;
+        const schemas = doc.components.schemas as Record<string, { example?: unknown }>;
+        if (schemas[schemaName]?.example) media.example = schemas[schemaName].example;
       }
 
       const acceptsInput =
-        route.includes('{id}') ||
-        route.endsWith('/search') ||
-        (route.replace(/\/$/, '') === '/api/v1/pokemons' && method === 'get') ||
-        method === 'post' ||
-        method === 'put' ||
-        method === 'patch';
+        !route.endsWith('/logout') &&
+        (/\{[^}]+\}/.test(route) ||
+          route.endsWith('/search') ||
+          (route.replace(/\/$/, '') === '/api/v1/pokemons' && method === 'get') ||
+          method === 'post' ||
+          method === 'put' ||
+          method === 'patch');
       if (acceptsInput && !operation.responses['400']) {
         operation.responses['400'] = { description: 'Dados inválidos.' };
       }
-      for (const code of ['400', '404', '409', '503']) {
+      if (operation.security && !operation.responses['429']) {
+        operation.responses['429'] = {
+          description: 'Limite de requisições excedido.',
+        };
+      }
+      for (const code of ['400', '401', '403', '404', '409', '429', '503']) {
         if (operation.responses[code]) {
           operation.responses[code].content = {
             'application/json': {
@@ -451,11 +525,7 @@ async function generateSwagger(): Promise<void> {
     'Swagger expôs detalhes do middleware',
   );
 
-  fs.writeFileSync(
-    outputFile,
-    `${JSON.stringify(swaggerDocument, null, 2)}\n`,
-    'utf8',
-  );
+  fs.writeFileSync(outputFile, `${JSON.stringify(swaggerDocument, null, 2)}\n`, 'utf8');
 }
 
 generateSwagger().catch((error: unknown) => {

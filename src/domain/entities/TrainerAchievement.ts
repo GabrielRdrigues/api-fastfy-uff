@@ -25,10 +25,7 @@ export const achievementDefinitions = [
   },
 ];
 
-export function getAchievementProgress(
-  code: string,
-  team: { level: number }[],
-): number {
+export function getAchievementProgress(code: string, team: { level: number }[]): number {
   if (code === 'LEVEL_10') {
     let highestLevel = 0;
     for (const pokemon of team) {
