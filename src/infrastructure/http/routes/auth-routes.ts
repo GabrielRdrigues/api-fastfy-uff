@@ -16,10 +16,9 @@ const authAdvancedController = makeAuthAdvancedController();
 authRouter.post('/register', validateRequest({ body: registerSchema }), (req, res) => {
   /*
       #swagger.tags = ['Autenticação']
-      #swagger.summary = 'Cadastra um treinador com senha criptografada (bcrypt)'
-      #swagger.description = 'O papel é sempre USER; um campo role enviado no corpo é ignorado.'
+      #swagger.summary = 'Cadastra um treinador'
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/RegisterDto' } } } }
-      #swagger.responses[201] = { description: 'Treinador cadastrado (sem senha na resposta).', content: { 'application/json': { schema: { type: 'object', properties: { message: { type: 'string' }, data: { $ref: '#/components/schemas/Trainer' } } } } } }
+      #swagger.responses[201] = { description: 'Treinador cadastrado.', content: { 'application/json': { schema: { type: 'object', properties: { message: { type: 'string' }, data: { $ref: '#/components/schemas/Trainer' } } } } } }
       #swagger.responses[400] = { description: 'Dados inválidos.' }
       #swagger.responses[409] = { description: 'E-mail já cadastrado.' }
       #swagger.responses[429] = { description: 'Muitas tentativas em pouco tempo.' }
@@ -30,7 +29,7 @@ authRouter.post('/register', validateRequest({ body: registerSchema }), (req, re
 authRouter.post('/login', validateRequest({ body: loginSchema }), (req, res) => {
   /*
     #swagger.tags = ['Autenticação']
-    #swagger.summary = 'Autentica e emite JWT (Bearer) e refresh token'
+    #swagger.summary = 'Faz login'
     #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginDto' } } } }
     #swagger.responses[200] = { description: 'Autenticado.', content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
     #swagger.responses[400] = { description: 'Dados inválidos.' }
@@ -43,11 +42,11 @@ authRouter.post('/login', validateRequest({ body: loginSchema }), (req, res) => 
 authRouter.post('/refresh-token', validateRequest({ body: refreshTokenSchema }), (req, res) => {
   /*
       #swagger.tags = ['Autenticação']
-      #swagger.summary = 'Renova a sessão (rotação: o refresh token usado é queimado)'
+      #swagger.summary = 'Renova o token de acesso'
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/RefreshTokenDto' } } } }
       #swagger.responses[200] = { description: 'Novo par de tokens.', content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthTokens' } } } }
       #swagger.responses[400] = { description: 'Dados inválidos.' }
-      #swagger.responses[401] = { description: 'Refresh token inválido, expirado ou já utilizado.' }
+      #swagger.responses[401] = { description: 'Refresh token inválido ou expirado.' }
       #swagger.responses[429] = { description: 'Muitas tentativas de autenticação.' }
     */
   return authAdvancedController.refreshToken(req, res);
@@ -56,10 +55,10 @@ authRouter.post('/refresh-token', validateRequest({ body: refreshTokenSchema }),
 authRouter.get('/me', ensureAuthenticated, (req, res) => {
   /*
     #swagger.tags = ['Autenticação']
-    #swagger.summary = 'Perfil do treinador autenticado'
+    #swagger.summary = 'Mostra o perfil do treinador logado'
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[200] = { description: 'Treinador logado.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Trainer' } } } }
-    #swagger.responses[401] = { description: 'Token ausente, inválido, expirado ou revogado.' }
+    #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[429] = { description: 'Limite de requisições excedido.' }
   */
   return authAdvancedController.me(req, res);
@@ -68,10 +67,10 @@ authRouter.get('/me', ensureAuthenticated, (req, res) => {
 authRouter.post('/logout', ensureAuthenticated, (req, res) => {
   /*
     #swagger.tags = ['Autenticação']
-    #swagger.summary = 'Encerra a sessão: revoga o access token e os refresh tokens'
+    #swagger.summary = 'Faz logout'
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[204] = { description: 'Sessão encerrada.' }
-    #swagger.responses[401] = { description: 'Token ausente, inválido, expirado ou revogado.' }
+    #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[429] = { description: 'Limite de requisições excedido.' }
   */
   return authAdvancedController.logout(req, res);

@@ -35,7 +35,7 @@ trainerRouter.get(
   (req, res) => {
     /*
       #swagger.tags = ['Treinadores']
-      #swagger.summary = 'Lista conquistas permanentes e progresso do treinador'
+      #swagger.summary = 'Lista as conquistas do treinador'
       #swagger.parameters['trainerId'] = { in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }
       #swagger.responses[200] = { description: 'Conquistas desbloqueadas e bloqueadas.', content: { 'application/json': { schema: { $ref: '#/components/schemas/TrainerAchievements' } } } }
       #swagger.responses[400] = { description: 'UUID inválido.' }
@@ -111,7 +111,7 @@ trainerRouter.put(
   (req, res) => {
     /*
     #swagger.tags = ['Treinadores']
-    #swagger.summary = 'Atualiza um treinador preservando os campos omitidos (dono ou ADMIN)'
+    #swagger.summary = 'Atualiza um treinador (dono ou ADMIN)'
     #swagger.security = [{ "bearerAuth": [] }]
     #swagger.responses[401] = { description: 'Não autenticado.' }
     #swagger.responses[403] = { description: 'Sem permissão para alterar este treinador.' }
@@ -146,7 +146,7 @@ trainerRouter.delete(
   (req, res) => {
     /*
       #swagger.tags = ['Treinadores']
-      #swagger.summary = 'Remove o treinador e deixa seus Pokémons selvagens (dono ou ADMIN)'
+      #swagger.summary = 'Remove um treinador (dono ou ADMIN)'
       #swagger.security = [{ "bearerAuth": [] }]
       #swagger.responses[401] = { description: 'Não autenticado.' }
       #swagger.responses[403] = { description: 'Sem permissão para remover este treinador.' }
@@ -165,8 +165,8 @@ trainerRouter.patch(
   (req, res) => {
     /*
       #swagger.tags = ['Treinadores']
-      #swagger.summary = 'Altera o papel de acesso (RBAC: apenas GYM_LEADER ou ADMIN)'
-      #swagger.description = 'GYM_LEADER define USER ou GYM_LEADER; apenas ADMIN concede ou remove ADMIN. Ninguém altera o próprio papel. O treinador alterado precisa fazer login de novo.'
+      #swagger.summary = 'Altera o papel de um treinador (GYM_LEADER ou ADMIN)'
+      #swagger.description = 'Só um ADMIN pode dar ou tirar o papel ADMIN.'
       #swagger.security = [{ "bearerAuth": [] }]
       #swagger.requestBody = { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateRoleDto' } } } }
       #swagger.responses[200] = { description: 'Papel atualizado.', content: { 'application/json': { schema: { type: 'object', properties: { message: { type: 'string' }, data: { $ref: '#/components/schemas/Trainer' } } } } } }
