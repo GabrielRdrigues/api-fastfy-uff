@@ -8,6 +8,7 @@ export class GetPokemonById {
   async execute(id: string): Promise<Pokemon> {
     const pokemon = await this.pokemonRepository.findById(id);
     if (!pokemon) {
+      console.log("oi");
       throw new NotFoundError('Pokémon');
     }
     return pokemon;
