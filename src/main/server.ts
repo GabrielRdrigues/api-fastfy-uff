@@ -14,6 +14,7 @@ async function start(): Promise<void> {
   }
 
   const server = app.listen(env.PORT, '0.0.0.0', () => {
+    console.log("Olá");
     logger.info(`PokéManager API rodando em modo [${env.NODE_ENV}] na porta ${env.PORT}`);
     logger.info(`Swagger: http://localhost:${env.PORT}/api/docs`);
   });
